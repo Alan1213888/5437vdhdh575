@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no,email=no,address=no">
+<meta name="theme-color" content="#fbf7f0">
+<title>双姐，生日快乐</title>
+<meta name="description" content="连起星星，许一个生日愿望。">
+<!--
+  ============================================================
+  生日贺卡 · 双姐
+  · 单文件，无外部依赖，断网也能打开
+  · 第一屏：水彩封面／第二屏：连星星拼蛋糕／第三屏：贺卡正文
+  · 要改文案，看下面 <script> 开头的 CONFIG
+  ============================================================
+-->
+<style>
+  :root{
+    --paper:#fbf7f0; --paper-2:#f6efe4;
+    --ink:#6d5b5b; --ink-soft:#9a8a84; --ink-light:#b9aaa3;
+    --rose:#c98c96; --rose-deep:#b2707c; --rose-light:#efd2d5;
+    --blue:#8fa4d8; --sage:#a9bd9c; --gold:#c8a97a;
+    --kai:"Kaiti SC","STKaiti",KaiTi,"Songti SC",STSong,"Noto Serif SC",serif;
+    --song:"Songti SC","Noto Serif SC",STSong,SimSun,serif;
+    --script:"Snell Roundhand","Apple Chancery","Segoe Script","Brush Script MT","Segoe Print",cursive;
+    --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0}
+  body{
+    position:fixed;inset:0;overflow:hidden;
+    font-family:var(--sans);color:var(--ink);background:#fbf7f0;
+    -webkit-font-smoothing:antialiased;
+    user-select:none;-webkit-user-select:none;
+    touch-action:manipulation;
+  }
+
+  /* ================= 背景：纸 / 夜 ================= */
+  .bg{position:fixed;inset:0;z-index:0;transition:opacity 1s ease}
+  .bg-paper{
+    opacity:1;
+    background:
+      radial-gradient(120% 70% at 78% -10%,#fffdf9 0%,rgba(255,253,249,0) 58%),
+      radial-gradient(90% 60% at 6% 106%,#f1e6d8 0%,rgba(241,230,216,0) 60%),
+      linear-gradient(175deg,#fcf9f3 0%,#f8f2e8 48%,#f4ebdd 100%);
+  }
+  .bg-night{
+    opacity:0;
+    background:
+      radial-gradient(65% 42% at 18% 8%,rgba(190,110,126,.26) 0%,rgba(190,110,126,0) 70%),
+      radial-gradient(58% 40% at 88% 78%,rgba(110,134,205,.26) 0%,rgba(110,134,205,0) 70%),
+      radial-gradient(80% 60% at 50% 50%,rgba(60,72,112,.55) 0%,rgba(60,72,112,0) 75%),
+      linear-gradient(180deg,#171c2e 0%,#1e2438 42%,#252d47 100%);
+  }
+  body.view-sky .bg-paper{opacity:0}
+  body.view-sky .bg-night{opacity:1}
+
+  /* 纸纹 */
+  .grain{
+    position:fixed;inset:0;z-index:3;pointer-events:none;opacity:.055;
+    background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size:180px 180px;
+    transition:opacity 1s ease;
+  }
+  body.view-sky .grain{opacity:.1}
+
+  /* ================= 场景 ================= */
+  .scene{
+    position:fixed;inset:0;z-index:4;
+    display:flex;flex-direction:column;
+    opacity:0;visibility:hidden;
+    transition:opacity .9s ease,visibility 0s linear .9s;
+  }
+  .scene.on{opacity:1;visibility:visible;transition:opacity .9s ease,visibility 0s}
+
+  .defs{position:absolute;width:0;height:0;overflow:hidden}
+
+  /* ================= ① 封面 ================= */
+  .cover{justify-content:center;padding:0 clamp(26px,8vw,44px)}
+  .bloom-bg{position:absolute;pointer-events:none}
+  .bloom-bg.tl{
+    width:min(66vw,306px);top:-6%;right:-9%;
+    transform:rotate(10deg);opacity:.96;
+    animation:sway 9s ease-in-out infinite alternate;
+  }
+  .bloom-bg.br{
+    width:min(54vw,250px);left:-18%;bottom:-12%;
+    transform:rotate(-12deg) scaleX(-1);opacity:.86;
+    animation:sway2 11s ease-in-out infinite alternate;
+  }
+  @keyframes sway{from{transform:rotate(9deg) translateY(0)}to{transform:rotate(12deg) translateY(-10px)}}
+  @keyframes sway2{from{transform:rotate(-12deg) scaleX(-1) translateY(0)}to{transform:rotate(-9deg) scaleX(-1) translateY(-12px)}}
+
+  .cover-inner{position:relative;z-index:2;max-width:88%}
+  .cover-date{
+    margin:0 0 20px;font-family:var(--song);font-size:10.5px;
+    letter-spacing:.42em;color:var(--ink-light);
+  }
+  .cover-title{
+    margin:0;font-family:var(--kai);font-weight:400;
+    font-size:clamp(38px,12vw,52px);line-height:1.25;
+    letter-spacing:.14em;color:var(--rose-deep);
+    text-shadow:0 2px 20px rgba(201,140,150,.18);
+    animation:up .9s ease both .1s;
+  }
+  .cover-to{
+    margin:18px 0 0;font-family:var(--kai);font-size:15px;
+    letter-spacing:.3em;color:var(--ink-soft);
+    animation:up .9s ease both .28s;
+  }
+  .cover-to b{font-weight:400;color:var(--ink);font-size:18px;letter-spacing:.2em}
+  .cover-sub{
+    margin:14px 0 0;font-family:var(--kai);font-size:13px;line-height:2;
+    letter-spacing:.16em;color:var(--ink-light);
+    animation:up .9s ease both .42s;
+  }
+  .cover-line{
+    width:38px;height:1px;margin:26px 0 0;
+    background:linear-gradient(90deg,var(--rose-light),rgba(0,0,0,0));
+    animation:up .9s ease both .5s;
+  }
+  @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  .enter{
+    position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 46px);
+    transform:translateX(-50%);
+    display:flex;align-items:center;gap:9px;
+    padding:11px 22px;border-radius:999px;
+    background:rgba(255,255,255,.62);
+    border:1px solid rgba(201,140,150,.32);
+    color:var(--rose-deep);font-family:var(--kai);font-size:13px;letter-spacing:.2em;
+    box-shadow:0 8px 24px rgba(180,140,140,.14);
+    animation:up .9s ease both .7s, breathe 3.2s ease-in-out infinite 1.6s;
+  }
+  .enter .dot{
+    width:5px;height:5px;border-radius:50%;background:var(--rose);
+    animation:ping 2.4s ease-out infinite;
+  }
+  @keyframes ping{
+    0%{box-shadow:0 0 0 0 rgba(201,140,150,.55)}
+    70%{box-shadow:0 0 0 9px rgba(201,140,150,0)}
+    100%{box-shadow:0 0 0 0 rgba(201,140,150,0)}
+  }
+  @keyframes breathe{0%,100%{box-shadow:0 8px 24px rgba(180,140,140,.14)}50%{box-shadow:0 10px 30px rgba(180,140,140,.26)}}
+
+  .dots{position:absolute;pointer-events:none;opacity:.62}
+  .dots.a{width:80px;height:80px;left:7%;top:19%;color:rgba(143,164,216,.8)}
+  .dots.b{width:138px;height:138px;right:-40px;bottom:14%;color:rgba(201,140,150,.75)}
+  .dots circle{fill:none;stroke:currentColor;stroke-width:2.6;stroke-dasharray:.1 7;stroke-linecap:round}
+
+  /* ================= ② 星空 ================= */
+  .sky{justify-content:flex-start;padding:0}
+  .sky-head{
+    position:relative;z-index:3;
+    padding:calc(env(safe-area-inset-top) + 32px) 24px 0;
+    text-align:center;
+  }
+  .sky-head .to{
+    margin:0 0 14px;font-family:var(--kai);font-size:12.5px;
+    letter-spacing:.3em;color:rgba(255,240,230,.6);
+    animation:up .9s ease both .1s;
+  }
+  .sky-head .to b{font-weight:400;color:rgba(255,244,232,.95);font-size:14px;letter-spacing:.2em}
+  .sky-head h2{
+    margin:0;font-family:var(--kai);font-weight:400;
+    font-size:clamp(16px,4.6vw,19px);line-height:1.85;
+    letter-spacing:.08em;color:#f4ece2;
+    animation:up .9s ease both .24s;
+  }
+  .sky-head .tip{
+    margin:12px 0 0;font-family:var(--kai);font-size:11.5px;
+    letter-spacing:.2em;color:rgba(236,225,215,.5);
+    animation:up .9s ease both .38s;
+  }
+
+  .board-wrap{
+    flex:1;display:grid;place-items:center;
+    padding:8px 0 0;min-height:0;
+    transition:transform .9s cubic-bezier(.2,.7,.2,1);
+  }
+  .sky.done .board-wrap{transform:translateY(-14px) scale(.94)}
+  #board{
+    width:min(94vw,400px);height:auto;display:block;overflow:visible;
+    touch-action:none;
+  }
+
+  .star{opacity:0}
+  .sky.on .star{animation:starIn 1s ease both;animation-delay:calc(var(--d,0) * 1s + .3s)}
+  @keyframes starIn{from{opacity:0}to{opacity:1}}
+
+  .star .core{
+    fill:#fdf4e0;filter:url(#sGlow);
+    transition:fill .5s ease,opacity .6s ease;
+    transform-box:fill-box;transform-origin:center;
+  }
+  .star.deco .core{fill:#cfd6ea;opacity:.4}
+  .star.deco .core.small{opacity:.28}
+  .star .hit{fill:transparent}
+  .star.node .core{opacity:.32}
+  .star.node.next .core{opacity:1;animation:nextPulse 2.4s ease-in-out infinite}
+  .star.node.done .core{opacity:1}
+  @keyframes nextPulse{
+    0%,100%{transform:scale(1);opacity:.85}
+    50%{transform:scale(1.16);opacity:1}
+  }
+
+  .star.shake{animation:shake .42s ease}
+  @keyframes shake{
+    0%,100%{transform:translate(0,0)}
+    25%{transform:translate(1.6px,0)}
+    50%{transform:translate(-1.6px,0)}
+    75%{transform:translate(1px,0)}
+  }
+
+  .link{
+    fill:none;
+    stroke:#f7e8cc;stroke-width:.62;stroke-linecap:round;stroke-linejoin:round;
+    filter:url(#lGlow);opacity:0;
+    animation:lineIn .55s ease forwards;
+  }
+  @keyframes lineIn{to{opacity:.9}}
+  #board.done .link{stroke:#f3d9a4}
+
+  .ring{
+    fill:none;stroke:rgba(255,232,196,.55);stroke-width:.38;
+    transform-box:fill-box;transform-origin:center;
+    animation:ringPulse 2.2s ease-in-out infinite;
+  }
+  .ring.off{display:none}
+  @keyframes ringPulse{
+    0%,100%{opacity:.22;transform:scale(.86)}
+    50%{opacity:.7;transform:scale(1.12)}
+  }
+
+  .halo{
+    opacity:.55;transform-box:fill-box;transform-origin:center;
+    transition:opacity 1.4s ease;
+  }
+  #board.done .halo{opacity:1}
+  #board.done .star.top .core{fill:#fffdf2}
+
+  .frost{
+    fill:none;stroke:#f7e4bd;stroke-width:.5;stroke-linecap:round;
+    opacity:0;transition:opacity 1.2s ease .35s;
+  }
+  #board.done .frost{opacity:.7}
+  .crumb{fill:#f4d9a2;opacity:0;transition:opacity 1.2s ease .65s}
+  #board.done .crumb{opacity:.8}
+  @keyframes flicker{
+    0%,100%{transform:scale(1) translateY(0);opacity:.95}
+    35%{transform:scale(.94,1.06) translateY(-.4px);opacity:1}
+    70%{transform:scale(1.04,.96) translateY(.2px);opacity:.9}
+  }
+
+  .sky-foot{
+    position:relative;z-index:3;
+    padding:0 26px calc(env(safe-area-inset-bottom) + 16px);
+    display:flex;align-items:center;justify-content:space-between;
+    font-family:var(--song);font-size:10.5px;letter-spacing:.22em;
+    color:rgba(236,225,215,.42);
+    transition:opacity .5s ease;
+  }
+  .sky-foot.hide{opacity:0}
+  .skip{
+    appearance:none;background:none;border:0;padding:6px 0;
+    font-family:var(--kai);font-size:11px;letter-spacing:.18em;
+    color:rgba(236,225,215,.45);
+  }
+
+  .note{
+    position:absolute;left:0;right:0;z-index:5;
+    bottom:calc(env(safe-area-inset-bottom) + 60px);
+    text-align:center;padding:0 24px;
+    opacity:0;transform:translateY(16px);pointer-events:none;
+    transition:opacity 1s ease,transform 1s cubic-bezier(.2,.7,.2,1);
+  }
+  .note.show{opacity:1;transform:none;pointer-events:auto}
+  .note-title{
+    margin:0;font-family:var(--kai);font-size:22px;
+    letter-spacing:.16em;color:#fff6e6;
+    text-shadow:0 0 24px rgba(255,220,170,.55),0 2px 10px rgba(0,0,0,.3);
+  }
+  .note-sub{
+    margin:10px 0 0;font-family:var(--kai);font-size:12px;
+    letter-spacing:.2em;color:rgba(240,228,214,.6);
+  }
+  .next{
+    margin-top:26px;padding:11px 26px;border-radius:999px;
+    appearance:none;border:1px solid rgba(255,236,206,.34);
+    background:rgba(255,244,226,.1);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    font-family:var(--kai);font-size:12.5px;letter-spacing:.24em;
+    color:rgba(255,244,226,.92);
+  }
+
+  /* ================= ③ 贺卡 ================= */
+  .card{padding:clamp(16px,4.5vw,26px)}
+  .card-paper{
+    position:relative;flex:1;border-radius:6px;overflow:hidden;
+    background:
+      radial-gradient(90% 60% at 90% 0%,#fffdfa 0%,rgba(255,253,250,0) 60%),
+      radial-gradient(80% 50% at 0% 100%,#f7efe2 0%,rgba(247,239,226,0) 60%),
+      linear-gradient(170deg,#fdfaf4 0%,#f9f3e8 60%,#f5ecdd 100%);
+    box-shadow:0 18px 50px rgba(150,120,110,.16),0 1px 0 rgba(255,255,255,.8) inset;
+    opacity:0;transform:scale(.985);
+    transition:opacity 1.1s ease .15s,transform 1.1s cubic-bezier(.2,.7,.2,1) .15s;
+  }
+  .scene.on .card-paper{opacity:1;transform:none}
+  .card-paper::after{
+    content:"";position:absolute;inset:10px;border-radius:3px;
+    border:1px solid rgba(201,140,150,.22);pointer-events:none;
+  }
+
+  .card-bloom{
+    position:absolute;width:min(58vw,270px);right:-16%;top:-8%;
+    opacity:.95;transform:rotate(8deg);pointer-events:none;
+  }
+  .card-bloom.b{
+    top:auto;bottom:-20%;left:-18%;right:auto;width:min(44vw,210px);
+    transform:rotate(-14deg) scaleX(-1);opacity:.55;
+  }
+
+  .card-inner{
+    position:relative;z-index:2;
+    padding:clamp(34px,9vw,48px) clamp(30px,8.5vw,42px) clamp(30px,8vw,40px);
+    height:100%;display:flex;flex-direction:column;justify-content:center;
+  }
+  .script{
+    margin:0;font-family:var(--script);font-style:italic;
+    font-size:clamp(20px,6vw,25px);line-height:1.2;
+    color:var(--rose);letter-spacing:.02em;
+  }
+  .card-name{
+    margin:14px 0 0;font-family:var(--kai);font-weight:400;
+    font-size:clamp(30px,8.6vw,38px);letter-spacing:.06em;color:var(--ink);
+  }
+  .card-name em{
+    font-style:normal;font-size:13px;letter-spacing:.28em;
+    color:var(--ink-light);margin-right:8px;vertical-align:middle;
+  }
+  .rule{
+    width:34px;height:1px;margin:20px 0 0;
+    background:linear-gradient(90deg,var(--rose),rgba(201,140,150,0));
+  }
+  .card-body{margin:22px 0 0}
+  .card-body p{
+    margin:0;font-family:var(--kai);font-size:calc(clamp(14.5px,4.1vw,16px) * var(--ts,1));
+    line-height:2.2;letter-spacing:.07em;color:var(--ink);
+    opacity:0;
+  }
+  .scene.on .card-body p{animation:up .9s ease both;animation-delay:calc(.55s + var(--i,0) * .14s)}
+
+  .personal{margin:clamp(16px,4.5vw,22px) 0 0;padding-left:14px;border-left:1.5px solid rgba(201,140,150,.42)}
+  .personal p{
+    margin:0;font-family:var(--kai);font-size:calc(clamp(14px,3.9vw,15.5px) * var(--ts,1));
+    line-height:2.05;letter-spacing:.07em;color:var(--ink);
+  }
+  .personal p + p{margin-top:.55em}
+  .personal.empty{
+    border-left-color:rgba(201,140,150,.32);
+    padding:14px 14px 10px 16px;border-radius:0 3px 3px 0;
+    min-height:clamp(120px,19vh,168px);
+    background-image:
+      linear-gradient(90deg,rgba(201,140,150,.06),rgba(201,140,150,0)),
+      repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 32px,rgba(201,140,150,.12) 32px 33px);
+  }
+  .personal.empty span{
+    font-family:var(--kai);font-size:12px;letter-spacing:.22em;
+    color:var(--ink-light);opacity:.8;
+  }
+  .sign{margin-top:clamp(24px,6vw,38px);text-align:right}
+  .card-from{
+    margin:0;font-family:var(--kai);font-size:12.5px;
+    letter-spacing:.1em;color:var(--ink-soft);
+  }
+  .card-date{
+    margin:8px 0 0;font-family:var(--song);font-size:9.5px;
+    letter-spacing:.32em;color:var(--ink-light);
+  }
+  .replay{
+    position:absolute;z-index:3;left:50%;bottom:15px;transform:translateX(-50%);
+    appearance:none;background:none;border:0;padding:6px;
+    font-family:var(--kai);font-size:10.5px;letter-spacing:.18em;
+    color:var(--ink-light);opacity:.55;
+  }
+
+  /* ================= 微信分享提示 ================= */
+  .share-tip{
+    position:fixed;z-index:20;left:50%;
+    top:calc(env(safe-area-inset-top) + 12px);
+    transform:translate(-50%,-14px);
+    display:flex;align-items:center;gap:7px;
+    max-width:90vw;padding:9px 15px;border-radius:999px;
+    background:rgba(28,24,26,.74);color:rgba(255,248,240,.94);
+    font-size:11.5px;letter-spacing:.04em;line-height:1.4;
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    opacity:0;pointer-events:none;transition:opacity .5s ease,transform .5s ease;
+  }
+  .share-tip.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .share-tip span{color:#ffd79a}
+
+  @media (max-height:660px){
+    .cover-title{font-size:36px}
+    .card-inner{padding-top:26px}
+    .card-body p{line-height:2.05}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.2s !important}
+  }
+</style>
+</head>
+<body class="view-cover">
+
+  <div class="bg bg-paper"></div>
+  <div class="bg bg-night"></div>
+  <div class="grain"></div>
+
+  <!-- ============ 可复用图形 ============ -->
+  <svg class="defs" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="gPink" cx="50%" cy="72%" r="72%">
+        <stop offset="0%" stop-color="#fde7e6"/>
+        <stop offset="48%" stop-color="#f3c2c6"/>
+        <stop offset="100%" stop-color="#e09aa4"/>
+      </radialGradient>
+      <radialGradient id="gPink2" cx="50%" cy="72%" r="72%">
+        <stop offset="0%" stop-color="#fdeaea"/>
+        <stop offset="55%" stop-color="#f6cdd0"/>
+        <stop offset="100%" stop-color="#e6abb2"/>
+      </radialGradient>
+      <radialGradient id="gBlue" cx="50%" cy="70%" r="72%">
+        <stop offset="0%" stop-color="#e8eefc"/>
+        <stop offset="50%" stop-color="#bfcfee"/>
+        <stop offset="100%" stop-color="#90a6d9"/>
+      </radialGradient>
+      <linearGradient id="gLeaf" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#c3d3b4"/>
+        <stop offset="100%" stop-color="#9db58d"/>
+      </linearGradient>
+      <linearGradient id="gStem" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#b6c8a7"/>
+        <stop offset="100%" stop-color="#93ab83"/>
+      </linearGradient>
+
+      <filter id="wc" x="-25%" y="-25%" width="150%" height="150%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.016 0.024" numOctaves="2" seed="9" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="5.5" xChannelSelector="R" yChannelSelector="G"/>
+        <feGaussianBlur stdDeviation="0.45"/>
+      </filter>
+
+      <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="1.1"/>
+      </filter>
+
+      <!-- 水彩花 -->
+      <g id="bloomPink">
+        <g fill="url(#gPink)">
+          <ellipse cy="-17" rx="12.6" ry="19.5" opacity=".9"/>
+          <ellipse cy="-18" rx="11.4" ry="20.5" opacity=".8" transform="rotate(60)"/>
+          <ellipse cy="-16" rx="13" ry="18.6" opacity=".88" transform="rotate(120)"/>
+          <ellipse cy="-17" rx="12" ry="20" opacity=".82" transform="rotate(180)"/>
+          <ellipse cy="-15" rx="13.2" ry="18.2" opacity=".9" transform="rotate(240)"/>
+          <ellipse cy="-17.5" rx="11.8" ry="19.8" opacity=".78" transform="rotate(300)"/>
+        </g>
+        <g fill="url(#gPink)" opacity=".45" transform="rotate(30) scale(.82)" filter="url(#soft)">
+          <ellipse cy="-16" rx="12.5" ry="19"/>
+          <ellipse cy="-16" rx="12.5" ry="19" transform="rotate(60)"/>
+          <ellipse cy="-16" rx="12.5" ry="19" transform="rotate(120)"/>
+          <ellipse cy="-16" rx="12.5" ry="19" transform="rotate(180)"/>
+          <ellipse cy="-16" rx="12.5" ry="19" transform="rotate(240)"/>
+          <ellipse cy="-16" rx="12.5" ry="19" transform="rotate(300)"/>
+        </g>
+        <circle cy="-2" r="7" fill="#c07d88" opacity=".4" filter="url(#soft)"/>
+        <circle cy="-2" r="3.1" fill="#a9616e" opacity=".62"/>
+      </g>
+
+      <g id="bloomPinkS">
+        <g fill="url(#gPink2)">
+          <ellipse cy="-12" rx="9" ry="13.5" opacity=".9"/>
+          <ellipse cy="-13" rx="8.6" ry="14" opacity=".82" transform="rotate(72)"/>
+          <ellipse cy="-11.5" rx="9.4" ry="13" opacity=".88" transform="rotate(144)"/>
+          <ellipse cy="-12.5" rx="8.8" ry="13.8" opacity=".8" transform="rotate(216)"/>
+          <ellipse cy="-11" rx="9.2" ry="13.2" opacity=".86" transform="rotate(288)"/>
+        </g>
+        <g fill="url(#gPink2)" opacity=".4" transform="rotate(36) scale(.8)" filter="url(#soft)">
+          <ellipse cy="-12" rx="9" ry="13.5"/>
+          <ellipse cy="-12" rx="9" ry="13.5" transform="rotate(72)"/>
+          <ellipse cy="-12" rx="9" ry="13.5" transform="rotate(144)"/>
+          <ellipse cy="-12" rx="9" ry="13.5" transform="rotate(216)"/>
+          <ellipse cy="-12" rx="9" ry="13.5" transform="rotate(288)"/>
+        </g>
+        <circle cy="-2" r="4.6" fill="#c98c96" opacity=".45" filter="url(#soft)"/>
+      </g>
+
+      <g id="bloomBlue">
+        <g fill="url(#gBlue)">
+          <ellipse cy="-11" rx="8" ry="13" opacity=".88"/>
+          <ellipse cy="-12" rx="7.6" ry="13.6" opacity=".8" transform="rotate(72)"/>
+          <ellipse cy="-10.5" rx="8.3" ry="12.6" opacity=".86" transform="rotate(144)"/>
+          <ellipse cy="-11.5" rx="7.8" ry="13.2" opacity=".8" transform="rotate(216)"/>
+          <ellipse cy="-10" rx="8.1" ry="12.8" opacity=".84" transform="rotate(288)"/>
+        </g>
+        <g fill="url(#gBlue)" opacity=".4" transform="rotate(36) scale(.78)" filter="url(#soft)">
+          <ellipse cy="-11" rx="8" ry="13"/>
+          <ellipse cy="-11" rx="8" ry="13" transform="rotate(72)"/>
+          <ellipse cy="-11" rx="8" ry="13" transform="rotate(144)"/>
+          <ellipse cy="-11" rx="8" ry="13" transform="rotate(216)"/>
+          <ellipse cy="-11" rx="8" ry="13" transform="rotate(288)"/>
+        </g>
+        <circle cy="-2" r="3.4" fill="#7d92c6" opacity=".45" filter="url(#soft)"/>
+      </g>
+
+      <!-- 花束 -->
+      <g id="bouquet">
+        <g filter="url(#wc)">
+          <path d="M100 262 C 99 214 106 182 114 148" stroke="url(#gStem)" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M100 262 C 92 220 76 196 64 172" stroke="url(#gStem)" stroke-width="1.9" fill="none" stroke-linecap="round"/>
+          <path d="M100 262 C 110 224 142 206 156 188" stroke="url(#gStem)" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+          <path d="M112 214 C 118 196 122 174 122 156" stroke="url(#gStem)" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".85"/>
+
+          <ellipse cx="114" cy="208" rx="4.6" ry="12" fill="url(#gLeaf)" transform="rotate(26 114 208)" opacity=".9"/>
+          <ellipse cx="86" cy="216" rx="4.2" ry="11" fill="url(#gLeaf)" transform="rotate(-32 86 216)" opacity=".86"/>
+          <ellipse cx="140" cy="226" rx="3.8" ry="10" fill="url(#gLeaf)" transform="rotate(52 140 226)" opacity=".8"/>
+          <ellipse cx="68" cy="236" rx="3.6" ry="9" fill="url(#gLeaf)" transform="rotate(-16 68 236)" opacity=".78"/>
+          <ellipse cx="124" cy="176" rx="3.4" ry="9" fill="url(#gLeaf)" transform="rotate(14 124 176)" opacity=".78"/>
+
+          <use href="#bloomPink" xlink:href="#bloomPink" transform="translate(114,138) scale(1.04)"/>
+          <use href="#bloomPinkS" xlink:href="#bloomPinkS" transform="translate(64,158)"/>
+          <use href="#bloomBlue" xlink:href="#bloomBlue" transform="translate(156,178)"/>
+          <use href="#bloomPinkS" xlink:href="#bloomPinkS" transform="translate(122,148) scale(.6)"/>
+
+          <ellipse cx="104" cy="150" rx="3.2" ry="7" fill="#e7b7bd" opacity=".65" transform="rotate(-12 104 150)"/>
+        </g>
+      </g>
+    </defs>
+  </svg>
+
+  <!-- ============ ① 封面 ============ -->
+  <section class="scene cover on" id="cover">
+    <svg class="bloom-bg tl" viewBox="0 0 200 280" aria-hidden="true"><use href="#bouquet" xlink:href="#bouquet"/></svg>
+    <svg class="bloom-bg br" viewBox="0 0 200 280" aria-hidden="true"><use href="#bouquet" xlink:href="#bouquet"/></svg>
+    <svg class="dots a" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg>
+    <svg class="dots b" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/></svg>
+
+    <div class="cover-inner">
+      <p class="cover-date" id="coverDate">2026 · 12 · 14</p>
+      <h1 class="cover-title">生日快乐</h1>
+      <p class="cover-to">致 <b>双姐</b></p>
+      <p class="cover-sub">愿你被这个世界，温柔以待</p>
+      <div class="cover-line"></div>
+    </div>
+
+    <button class="enter" id="enter" type="button"><span class="dot"></span>轻触 · 点亮星星</button>
+  </section>
+
+  <!-- ============ ② 连星星 ============ -->
+  <section class="scene sky" id="sky">
+    <div class="sky-head">
+      <p class="to">给 <b>双姐</b></p>
+      <h2>顺着最亮的那颗，<br>把星星连起来</h2>
+      <p class="tip">点一下，或者一路划过去</p>
+    </div>
+
+    <div class="board-wrap">
+      <svg id="board" viewBox="0 0 100 118" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="连接星星，拼出一个生日蛋糕"></svg>
+    </div>
+
+    <div class="sky-foot" id="skyFoot">
+      <span id="progress">0 / 11</span>
+      <button class="skip" id="skip" type="button">跳过</button>
+    </div>
+
+    <div class="note" id="note">
+      <p class="note-title">生日快乐，双姐</p>
+      <p class="note-sub">许个愿吧，星星会替你记得</p>
+      <button class="next" id="toCard" type="button">翻开贺卡</button>
+    </div>
+  </section>
+
+  <!-- ============ ③ 贺卡 ============ -->
+  <section class="scene card" id="cardScene">
+    <div class="card-paper">
+      <svg class="card-bloom" viewBox="0 0 200 280" aria-hidden="true"><use href="#bouquet" xlink:href="#bouquet"/></svg>
+      <svg class="card-bloom b" viewBox="0 0 200 280" aria-hidden="true"><use href="#bouquet" xlink:href="#bouquet"/></svg>
+
+      <div class="card-inner">
+        <p class="script">Happy Birthday</p>
+        <h2 class="card-name"><em>致</em>双姐</h2>
+        <div class="rule"></div>
+        <div class="card-body" id="cardBody"></div>
+        <div class="personal empty" id="personal"><span>这里留白 · 等你想说的话</span></div>
+        <div class="sign">
+          <p class="card-from" id="cardFrom">—— 你的朋友</p>
+          <p class="card-date" id="cardDate">2026.12.14</p>
+        </div>
+      </div>
+      <button class="replay" id="replay" type="button">再看一次</button>
+    </div>
+  </section>
+
+  <div class="share-tip" id="shareTip" role="status"><span>↗</span>点右上角「···」发给她</div>
+
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;padding:24px;font-family:sans-serif;color:#6d5b5b;text-align:center">这张贺卡需要开启 JavaScript 才能打开。</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     ① 配置：只改这里
+     ============================================================ */
+  var CONFIG = {
+    name: '双姐',            // 收件人
+    from: '鸡仔',            // 署名
+    date: '',                // 留空 = 今天；也可写 '2026.12.14'
+    lines: [],               // 贺卡正文（已清空）
+    // 你发来的话：一段一个字符串，会自动排版
+    personal: [
+      '双姐，生日快乐！',
+      '本来有很多心里话想当面跟你说，但你知道的，我嘴笨，平时到了你面前一句也倒不出来。',
+      '谢谢你一直以来的照顾和包容。今天你是主角，千万别太累，多买点自己喜欢的东西，多看喜欢的综艺。',
+      '想到明年去茂名上学了，放假不能再像现在这样跑去深圳找你，说实话我还挺不舍得的。不过没关系，等我放假了照样去烦你！',
+      '祝你永远漂亮，永远开心！我会成为你最坚实的后盾。'
+    ]
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ============================================================
+     ② 文案 / 日期
+     ============================================================ */
+  var params = new URLSearchParams(location.search);
+  var NAME = (params.get('to') || CONFIG.name).trim();
+  var FROM = (params.get('from') || CONFIG.from).trim();
+  var LINES = params.get('msg') ? params.get('msg').split('|').filter(Boolean) : CONFIG.lines;
+  var PERSONAL = params.get('words') ? params.get('words').split('|').filter(Boolean) : CONFIG.personal;
+
+  function fmtDate(d) {
+    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate());
+  }
+  var TODAY = CONFIG.date || fmtDate(new Date());
+
+  $('coverDate').textContent = TODAY.replace(/\./g, ' · ');
+  $('cardDate').textContent = TODAY;
+  $('cardFrom').textContent = '—— ' + FROM;
+  document.title = NAME + '，生日快乐';
+
+  (function renderCard() {
+    var body = $('cardBody');
+    LINES.forEach(function (t, i) {
+      var p = document.createElement('p');
+      p.textContent = t;
+      p.style.setProperty('--i', i);
+      body.appendChild(p);
+    });
+
+    var box = $('personal');
+    if (PERSONAL.length) {
+      box.className = 'personal';
+      box.innerHTML = '';
+      PERSONAL.forEach(function (t) {
+        var p = document.createElement('p');
+        p.textContent = t;
+        box.appendChild(p);
+      });
+    }
+  })();
+
+  // 字多了自动缩一点字号，保证一屏放得下
+  function fitText() {
+    var inner = document.querySelector('.card-inner');
+    if (!inner) return;
+    var ts = 1, guard = 0;
+    inner.style.setProperty('--ts', '1');
+    // 用子元素高度累加来判断（flex 居中时 scrollHeight 不可靠）
+    for (;;) {
+      var cs = window.getComputedStyle(inner);
+      var avail = inner.clientHeight - parseFloat(cs.paddingTop || 0) - parseFloat(cs.paddingBottom || 0);
+      var total = 0;
+      for (var i = 0; i < inner.children.length; i++) {
+        var el = inner.children[i];
+        var st = window.getComputedStyle(el);
+        total += el.getBoundingClientRect().height
+          + parseFloat(st.marginTop || 0) + parseFloat(st.marginBottom || 0);
+      }
+      if (total <= avail - 4 || ts <= 0.6 || guard >= 16) break;
+      ts -= 0.05;
+      inner.style.setProperty('--ts', ts.toFixed(2));
+      guard++;
+    }
+  }
+
+  /* ============================================================
+     ③ 场景切换
+     ============================================================ */
+  var scenes = { cover: $('cover'), sky: $('sky'), card: $('cardScene') };
+  var current = 'cover';
+
+  function go(name) {
+    current = name;
+    document.body.className = 'view-' + name;
+    for (var k in scenes) {
+      if (scenes.hasOwnProperty(k)) scenes[k].classList.toggle('on', k === name);
+    }
+    if (name === 'card') { showShareTip(); fitText(); }
+  }
+
+  function startSky() {
+    if (current === 'sky') return;
+    resetBoard();
+    $('sky').classList.remove('done');
+    $('note').classList.remove('show');
+    $('skyFoot').classList.remove('hide');
+    go('sky');
+  }
+
+  $('enter').addEventListener('click', function (e) { e.stopPropagation(); startSky(); });
+  $('cover').addEventListener('click', startSky);
+
+  /* ============================================================
+     ④ 连星星：拼一个生日蛋糕
+     ============================================================ */
+  var NS = 'http://www.w3.org/2000/svg';
+  var board = $('board');
+
+  // viewBox 100 × 118：0-3 蛋糕轮廓，4-9 三根蜡烛
+  // 连线顺序：从最亮的火苗开始，顺着蜡烛往下，再沿着蛋糕绕一圈收尾
+  // viewBox 100 × 118；wave = 这一段画成小波浪（奶油边）
+  var POINTS = [
+    { x: 50, y: 16 },                 // 0  火苗（最亮的那颗）
+    { x: 50, y: 27 },                 // 1  蜡烛顶
+    { x: 50, y: 42 },                 // 2  蜡烛根，上层顶边正中
+    { x: 72, y: 42, wave: true },     // 3  上层右上
+    { x: 72, y: 62 },                 // 4  上层右下
+    { x: 84, y: 62, wave: true },     // 5  下层右上
+    { x: 84, y: 85 },                 // 6  下层右下
+    { x: 16, y: 85 },                 // 7  下层左下
+    { x: 16, y: 62 },                 // 8  下层左上
+    { x: 28, y: 62, wave: true },     // 9  上层左下
+    { x: 28, y: 42 }                  // 10 上层左上
+  ];
+  var CLOSE_FROM = 10, CLOSE_TO = 2;   // 连到 10 时把上层顶边合上
+  var DECOYS = [
+    [12, 30], [88, 28], [10, 96], [90, 96],
+    [72, 12], [28, 10], [92, 56], [8, 56]
+  ];
+
+  var starLayer, linkLayer, ringLayer;
+  var nodes = [], progress = 0, done = false, built = false;
+
+  function mk(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) if (attrs.hasOwnProperty(k)) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+
+  function starPath(outer, inner) {
+    var d = '';
+    for (var i = 0; i < 10; i++) {
+      var r = (i % 2) ? inner : outer;
+      var a = -Math.PI / 2 + i * Math.PI / 5;
+      d += (i ? 'L' : 'M') + (Math.cos(a) * r).toFixed(2) + ' ' + (Math.sin(a) * r).toFixed(2);
+    }
+    return d + 'Z';
+  }
+
+  function buildBoard() {
+    if (built) return;
+    built = true;
+
+    var defs = mk('defs', {}, board);
+
+    var sg = mk('filter', { id: 'sGlow', x: '-200%', y: '-200%', width: '500%', height: '500%' }, defs);
+    mk('feGaussianBlur', { stdDeviation: '1.05', result: 'b' }, sg);
+    var sm = mk('feMerge', {}, sg);
+    mk('feMergeNode', { 'in': 'b' }, sm);
+    mk('feMergeNode', { 'in': 'SourceGraphic' }, sm);
+
+    // 线的 bbox 可能是 0，必须用 userSpaceOnUse，否则线段整条消失
+    var lg = mk('filter', { id: 'lGlow', filterUnits: 'userSpaceOnUse', x: '-20', y: '-20', width: '140', height: '160' }, defs);
+    mk('feGaussianBlur', { stdDeviation: '0.55', result: 'lb' }, lg);
+    var lm = mk('feMerge', {}, lg);
+    mk('feMergeNode', { 'in': 'lb' }, lm);
+    mk('feMergeNode', { 'in': 'SourceGraphic' }, lm);
+
+    // 火苗的光晕
+    var hg = mk('radialGradient', { id: 'gHalo' }, defs);
+    mk('stop', { offset: '0%', 'stop-color': '#fff6de', 'stop-opacity': '.6' }, hg);
+    mk('stop', { offset: '48%', 'stop-color': '#ffdfa6', 'stop-opacity': '.22' }, hg);
+    mk('stop', { offset: '100%', 'stop-color': '#ffcf88', 'stop-opacity': '0' }, hg);
+
+    // 微尘
+    var dust = mk('g', { opacity: '.75' }, board);
+    for (var i = 0; i < 46; i++) {
+      mk('circle', {
+        cx: (Math.random() * 96 + 2).toFixed(2),
+        cy: (Math.random() * 112 + 4).toFixed(2),
+        r: (Math.random() * 0.42 + 0.14).toFixed(2),
+        fill: '#dfe6ff',
+        opacity: (Math.random() * 0.45 + 0.15).toFixed(2)
+      }, dust);
+    }
+
+    linkLayer = mk('g', {}, board);
+    var frostLayer = mk('g', {}, board);
+    starLayer = mk('g', {}, board);
+    ringLayer = mk('g', {}, board);
+
+    // 连完之后浮出来的奶油纹（纯装饰，不是连线）
+    function scallop(x1, x2, y, amp) {
+      var mx = (x1 + x2) / 2;
+      return 'M' + x1 + ' ' + y +
+        ' Q' + (x1 + (mx - x1) * 0.5).toFixed(2) + ' ' + (y + amp).toFixed(2) + ' ' + mx.toFixed(2) + ' ' + y +
+        ' Q' + (mx + (x2 - mx) * 0.5).toFixed(2) + ' ' + (y + amp).toFixed(2) + ' ' + x2 + ' ' + y;
+    }
+    mk('path', { 'class': 'frost', d: scallop(20, 80, 66, 1.8) }, frostLayer);
+    mk('path', { 'class': 'frost', d: scallop(31, 69, 46, 1.6) }, frostLayer);
+    [[26, 79], [40, 79], [54, 79], [68, 79], [35, 57.5], [50, 57.5], [65, 57.5]].forEach(function (c) {
+      mk('circle', { 'class': 'crumb', cx: c[0], cy: c[1], r: '.55' }, frostLayer);
+    });
+
+    // 干扰星
+    DECOYS.forEach(function (d, i) {
+      var g = mk('g', {
+        'class': 'star deco',
+        transform: 'translate(' + d[0] + ',' + d[1] + ')',
+        style: '--d:' + (0.55 + i * 0.05).toFixed(2)
+      }, starLayer);
+      mk('path', { 'class': 'core small', d: starPath(2.1, 0.9) }, g);
+    });
+
+    // 蛋糕星（第 0 颗是火苗，画得更大、带光晕）
+    POINTS.forEach(function (p, i) {
+      var g = mk('g', {
+        'class': 'star node' + (i === 0 ? ' top' : ''),
+        'data-i': i,
+        transform: 'translate(' + p.x + ',' + p.y + ')',
+        style: '--d:' + (i * 0.045).toFixed(3)
+      }, starLayer);
+      if (i === 0) mk('circle', { 'class': 'halo', r: 12, fill: 'url(#gHalo)' }, g);
+      mk('path', { 'class': 'core', d: starPath(i === 0 ? 5 : 3.4, i === 0 ? 2.1 : 1.45) }, g);
+      mk('circle', { 'class': 'hit', r: i === 0 ? 9 : 7.4 }, g);
+      nodes.push(g);
+    });
+
+    // 指示圈
+    ringLayer.innerHTML = '<circle class="ring" cx="' + POINTS[0].x + '" cy="' + POINTS[0].y + '" r="8.2"/>';
+
+    updateProgress();
+  }
+
+  function addLine(a, b, wave) {
+    if (!wave) {
+      mk('line', { 'class': 'link', x1: a.x, y1: a.y, x2: b.x, y2: b.y }, linkLayer);
+      return;
+    }
+    // 波浪：奶油抹面的边
+    var mx = (a.x + b.x) / 2;
+    var amp = 2.2;
+    var d = 'M' + a.x + ' ' + a.y +
+      ' Q' + (a.x + (mx - a.x) * 0.5).toFixed(2) + ' ' + (a.y + amp).toFixed(2) + ' ' + mx.toFixed(2) + ' ' + a.y +
+      ' Q' + (mx + (b.x - mx) * 0.5).toFixed(2) + ' ' + (a.y + amp).toFixed(2) + ' ' + b.x + ' ' + b.y;
+    mk('path', { 'class': 'link', d: d }, linkLayer);
+  }
+
+  function updateRing() {
+    var ring = ringLayer.querySelector('.ring');
+    for (var i = 0; i < nodes.length; i++) nodes[i].classList.remove('next');
+    if (done || progress >= POINTS.length) { ring.classList.add('off'); return; }
+    ring.classList.remove('off');
+    var p = POINTS[progress];
+    ring.setAttribute('cx', p.x);
+    ring.setAttribute('cy', p.y);
+    if (nodes[progress]) nodes[progress].classList.add('next');
+  }
+
+  function updateProgress() {
+    $('progress').textContent = progress + ' / ' + POINTS.length;
+  }
+
+  function connect(i) {
+    if (done || i !== progress) return;
+    var node = nodes[i];
+    if (!node) return;
+
+    node.classList.add('done');
+    if (i > 0) addLine(POINTS[i - 1], POINTS[i], POINTS[i].wave);
+    if (i === CLOSE_FROM) addLine(POINTS[i], POINTS[CLOSE_TO], true);
+
+    progress = i + 1;
+    chime(i);
+    buzz(8);
+    updateProgress();
+    updateRing();
+
+    if (progress >= POINTS.length) finish();
+  }
+
+  function finish() {
+    if (done) return;
+    done = true;
+    board.classList.add('done');
+    $('sky').classList.add('done');
+    $('skyFoot').classList.add('hide');
+    $('note').classList.add('show');
+    chord();
+    buzz([12, 40, 20]);
+    setTimeout(showShareTip, 1800);
+  }
+
+  /* ---------- 交互 ---------- */
+  function toLocal(clientX, clientY) {
+    var r = board.getBoundingClientRect();
+    return {
+      x: (clientX - r.left) / r.width * 100,
+      y: (clientY - r.top) / r.height * 118
+    };
+  }
+
+  var dragging = false;
+
+  function probe(x, y, isDown) {
+    if (done) return;
+    var p = POINTS[progress];
+    if (!p) return;
+
+    if (Math.hypot(x - p.x, y - p.y) < 7.2) { connect(progress); return; }
+
+    if (isDown) {
+      for (var i = progress + 1; i < POINTS.length; i++) {
+        if (Math.hypot(x - POINTS[i].x, y - POINTS[i].y) < 6) {
+          var g = nodes[i];
+          g.classList.remove('shake');
+          void g.getBoundingClientRect();
+          g.classList.add('shake');
+          return;
+        }
+      }
+    }
+  }
+
+  function bindBoard() {
+    if (window.PointerEvent) {
+      board.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        dragging = true;
+        var p = toLocal(e.clientX, e.clientY);
+        probe(p.x, p.y, true);
+        try { board.setPointerCapture(e.pointerId); } catch (err) {}
+      }, { passive: false });
+
+      board.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        var p = toLocal(e.clientX, e.clientY);
+        probe(p.x, p.y, false);
+      }, { passive: true });
+
+      window.addEventListener('pointerup', function () { dragging = false; });
+      window.addEventListener('pointercancel', function () { dragging = false; });
+    } else {
+      board.addEventListener('touchstart', function (e) {
+        e.preventDefault();
+        dragging = true;
+        var t = e.touches[0];
+        var p = toLocal(t.clientX, t.clientY);
+        probe(p.x, p.y, true);
+      }, { passive: false });
+
+      board.addEventListener('touchmove', function (e) {
+        if (!dragging) return;
+        e.preventDefault();
+        var t = e.touches[0];
+        var p = toLocal(t.clientX, t.clientY);
+        probe(p.x, p.y, false);
+      }, { passive: false });
+
+      window.addEventListener('touchend', function () { dragging = false; });
+    }
+  }
+
+  function resetBoard() {
+    buildBoard();
+    progress = 0;
+    done = false;
+    dragging = false;
+    board.classList.remove('done');
+    linkLayer.innerHTML = '';
+    for (var i = 0; i < nodes.length; i++) nodes[i].classList.remove('done', 'shake', 'next');
+    var ring = ringLayer.querySelector('.ring');
+    if (ring) ring.classList.remove('off');
+    updateRing();
+    updateProgress();
+  }
+
+  $('skip').addEventListener('click', function () {
+    if (done) return;
+    var i = progress;
+    (function step() {
+      if (i >= POINTS.length || done) return;
+      connect(i);
+      i++;
+      setTimeout(step, 85);
+    })();
+  });
+
+  /* ---------- 声音（无音频能力时静默） ---------- */
+  var actx = null;
+  function ac() {
+    try {
+      if (!actx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        actx = new AC();
+      }
+      if (actx.state === 'suspended') actx.resume();
+      return actx;
+    } catch (e) { return null; }
+  }
+
+  function tone(freq, when, dur, vol) {
+    var c = ac();
+    if (!c) return;
+    try {
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.value = freq;
+      var t = c.currentTime + (when || 0);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(c.destination);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    } catch (e) {}
+  }
+
+  var SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+  function chime(i) { tone(SCALE[i % SCALE.length], 0, 1.1, 0.045); }
+  function chord() {
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+      setTimeout(function () { tone(f, 0, 1.8, 0.035); }, i * 90);
+    });
+  }
+  function buzz(p) {
+    try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {}
+  }
+
+  /* ============================================================
+     ⑤ 微信分享提示
+     ============================================================ */
+  var isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+  var tipTimer = null;
+  function showShareTip() {
+    if (!isWeChat) return;
+    var el = $('shareTip');
+    el.classList.add('on');
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(function () { el.classList.remove('on'); }, 6000);
+  }
+  $('shareTip').addEventListener('click', function () { this.classList.remove('on'); });
+
+  /* ============================================================
+     ⑥ 启动
+     ============================================================ */
+  $('toCard').addEventListener('click', function () { go('card'); });
+
+  $('replay').addEventListener('click', function () {
+    go('cover');
+    resetBoard();
+  });
+
+  buildBoard();
+  bindBoard();
+
+  fitText();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { fitText(); });
+  }
+  window.addEventListener('resize', function () { fitText(); });
+
+  // 预览用：?s=sky / ?s=card，配合 ?done=1 直接把星星连完
+  var s = params.get('s');
+  if (s === 'sky') {
+    resetBoard();
+    go('sky');
+    if (params.get('done') === '1') {
+      for (var i = 0; i < POINTS.length; i++) connect(i);
+    }
+  } else if (s === 'card') {
+    go('card');
+  }
+
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) { go('cover'); resetBoard(); }
+  });
+})();
+</script>
+</body>
+</html>
