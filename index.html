@@ -402,6 +402,9 @@
   <div class="bg bg-night"></div>
   <div class="grain"></div>
 
+  <!-- 背景音乐：和 index.html 放在同一层目录 -->
+  <audio id="bgm" src="bgm.wav" loop preload="auto" playsinline></audio>
+
   <!-- ============ 可复用图形 ============ -->
   <svg class="defs" aria-hidden="true" focusable="false">
     <defs>
@@ -1030,6 +1033,40 @@
   function buzz(p) {
     try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {}
   }
+
+  /* ============================================================
+     ④.5 背景音乐：钢琴版生日快乐，循环
+     微信不允许自动播放，所以第一次触摸/点击后才开始
+     ============================================================ */
+  var bgm = $('bgm');
+  var bgmOn = false;
+
+  function startBgm() {
+    if (bgmOn || !bgm) return;
+    bgmOn = true;
+    bgm.volume = 0.4;
+    try {
+      var p = bgm.play();
+      if (p && p.catch) p.catch(function () { bgmOn = false; });
+    } catch (e) { bgmOn = false; }
+  }
+
+  document.addEventListener('pointerdown', startBgm, { passive: true });
+  document.addEventListener('touchstart', startBgm, { passive: true });
+  document.addEventListener('touchend', startBgm, { passive: true });
+  document.addEventListener('click', startBgm);
+  document.addEventListener('WeixinJSBridgeReady', startBgm, false);
+  window.addEventListener('load', function () { setTimeout(startBgm, 400); });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!bgm) return;
+    if (document.hidden) {
+      bgm.pause();
+    } else if (bgmOn) {
+      var p = bgm.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+  });
 
   /* ============================================================
      ⑤ 启动
